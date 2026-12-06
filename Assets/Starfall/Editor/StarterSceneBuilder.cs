@@ -89,7 +89,7 @@ namespace Starfall.EditorTools
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
 
-            Font font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             Text objective = CreateText(canvasObject.transform, "Objective", font, 28, TextAnchor.UpperLeft, new Vector2(24f, -24f), new Vector2(500f, 60f), new Vector2(0f, 1f), new Vector2(0f, 1f));
             Text health = CreateText(canvasObject.transform, "Health", font, 24, TextAnchor.LowerLeft, new Vector2(24f, 24f), new Vector2(500f, 50f), new Vector2(0f, 0f), new Vector2(0f, 0f));
             Text status = CreateText(canvasObject.transform, "Mission Status", font, 34, TextAnchor.UpperCenter, new Vector2(0f, -28f), new Vector2(800f, 60f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f));
