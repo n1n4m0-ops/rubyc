@@ -20,17 +20,17 @@ namespace Starfall.Mission
         public MissionUI Hud => hud;
         public void Configure(MissionUI missionHud, PlayerHealth playerHealth)
         {
-            hud = missionHud;
-            player = playerHealth;
+            hud = missionHud; player = playerHealth;
             if (player != null) player.SetMission(this);
         }
 
         private void Start()
         {
-            if (player == null) player = FindFirstObjectByType<PlayerHealth>();
+            if (player == null) player = FindAnyObjectByType<PlayerHealth>();
             if (player != null) player.SetMission(this);
             remainingEnemies = FindObjectsByType<EnemyHealth>().Length;
-            enemyMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard")) { color = new Color(0.9f, 0.22f, 0.18f) };
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            if (shader != null) enemyMaterial = new Material(shader) { color = new Color(0.9f, 0.22f, 0.18f) };
             UpdateObjective();
             if (hud != null) { hud.SetStatus("Sichere die Arena"); hud.SetExtraObjective(false); }
         }
@@ -61,9 +61,11 @@ namespace Starfall.Mission
                 GameObject enemy = GameObject.CreatePrimitive(PrimitiveType.Capsule);
                 enemy.name = $"Sentinel W{currentWave}-{i + 1}";
                 enemy.transform.position = position;
-                enemy.GetComponent<Renderer>().sharedMaterial = enemyMaterial;
+                if (enemyMaterial != null) enemy.GetComponent<Renderer>().sharedMaterial = enemyMaterial;
                 enemy.AddComponent<EnemyHealth>().SetMission(this);
-                enemy.AddComponent<EnemyAI>().SetTarget(player != null ? player.transform : null);
+                EnemyAI ai = enemy.AddComponent<EnemyAI>();
+                ai.Configure(i % 3 == 2 ? EnemyClass.Heavy : i % 3 == 1 ? EnemyClass.Ranger : EnemyClass.Melee);
+                ai.SetTarget(player != null ? player.transform : null);
             }
             UpdateObjective();
             if (hud != null) hud.SetStatus("Sichere die Arena");
@@ -85,26 +87,11 @@ namespace Starfall.Mission
                 if (hud != null) hud.SetStatus("MISSION ERFÜLLT");
             }
             else if (currentWave >= totalWaves && remainingEnemies == 0 && hud != null)
-            {
                 hud.SetStatus("WELLEN ERLEDIGT — Relais aktivieren (E)");
-            }
         }
 
-        private void UpdateObjective()
-        {
-            if (hud != null) hud.SetWave(currentWave, remainingEnemies);
-        }
-
-        public void FailMission()
-        {
-            if (finished) return;
-            finished = true;
-            if (hud != null) hud.SetStatus("MISSION GESCHEITERT");
-        }
-
-        private void OnDestroy()
-        {
-            if (enemyMaterial != null) Destroy(enemyMaterial);
-        }
+        private void UpdateObjective() { if (hud != null) hud.SetWave(currentWave, remainingEnemies); }
+        public void FailMission() { if (finished) return; finished = true; if (hud != null) hud.SetStatus("MISSION GESCHEITERT"); }
+        private void OnDestroy() { if (enemyMaterial != null) Destroy(enemyMaterial); }
     }
 }
