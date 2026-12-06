@@ -21,7 +21,7 @@ namespace Starfall.Mission
 
         private void Start()
         {
-            remainingEnemies = FindObjectsByType<EnemyHealth>(FindObjectsSortMode.None).Length;
+            remainingEnemies = FindObjectsByType<EnemyHealth>().Length;
             if (hud != null)
             {
                 hud.SetObjective(remainingEnemies);
