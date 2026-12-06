@@ -20,7 +20,8 @@ namespace Starfall.Mission
         public MissionUI Hud => hud;
         public void Configure(MissionUI missionHud, PlayerHealth playerHealth)
         {
-            hud = missionHud; player = playerHealth;
+            hud = missionHud;
+            player = playerHealth;
             if (player != null) player.SetMission(this);
         }
 
@@ -63,9 +64,9 @@ namespace Starfall.Mission
                 enemy.transform.position = position;
                 if (enemyMaterial != null) enemy.GetComponent<Renderer>().sharedMaterial = enemyMaterial;
                 enemy.AddComponent<EnemyHealth>().SetMission(this);
-                EnemyAI ai = enemy.AddComponent<EnemyAI>();
-                ai.Configure(i % 3 == 2 ? EnemyClass.Heavy : i % 3 == 1 ? EnemyClass.Ranger : EnemyClass.Melee);
-                ai.SetTarget(player != null ? player.transform : null);
+                EnemyVisualFactory visualFactory = GetComponent<EnemyVisualFactory>();
+                if (visualFactory != null) visualFactory.Attach(enemy);
+                enemy.AddComponent<EnemyAI>().SetTarget(player != null ? player.transform : null);
             }
             UpdateObjective();
             if (hud != null) hud.SetStatus("Sichere die Arena");
