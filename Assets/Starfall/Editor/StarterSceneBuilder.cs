@@ -2,6 +2,7 @@ using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using Starfall.Combat;
@@ -139,15 +140,27 @@ namespace Starfall.EditorTools
         private static Material GetOrCreateMaterial(string materialName, Color color)
         {
             string path = $"{MaterialsPath}/{materialName}.mat";
-            Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material != null)
-                return material;
-
-            Shader shader = Shader.Find("Standard");
+            Shader shader = GraphicsSettings.currentRenderPipeline != null
+                ? Shader.Find("Universal Render Pipeline/Lit")
+                : Shader.Find("Standard");
             if (shader == null)
                 shader = Shader.Find("Universal Render Pipeline/Lit");
-            material = new Material(shader) { color = color };
-            AssetDatabase.CreateAsset(material, path);
+            if (shader == null)
+                throw new System.InvalidOperationException("Could not find a compatible Standard or URP Lit shader for arena materials.");
+
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(shader);
+                AssetDatabase.CreateAsset(material, path);
+            }
+            else if (material.shader != shader)
+            {
+                material.shader = shader;
+            }
+
+            material.color = color;
+            EditorUtility.SetDirty(material);
             return material;
         }
 
