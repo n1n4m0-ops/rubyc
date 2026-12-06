@@ -7,10 +7,12 @@ namespace Starfall.Combat
     {
         [SerializeField] private Transform target;
         [SerializeField] private float moveSpeed = 2.8f;
-        [SerializeField] private float attackRange = 1.8f;
-        [SerializeField] private float attackDamage = 10f;
-        [SerializeField] private float attackCooldown = 1.2f;
-
+        [SerializeField] private float attackRange = 14f;
+        [SerializeField] private float preferredRange = 8f;
+        [SerializeField] private float attackDamage = 8f;
+        [SerializeField] private float attackCooldown = 1.6f;
+        [SerializeField, Range(30f, 180f)] private float fieldOfView = 110f;
+        [SerializeField] private LayerMask sightMask = ~0;
         private PlayerHealth playerHealth;
         private float nextAttackTime;
 
@@ -22,26 +24,41 @@ namespace Starfall.Combat
 
         private void Update()
         {
-            if (target == null || (playerHealth != null && playerHealth.IsDead))
-                return;
-
+            if (target == null || (playerHealth != null && playerHealth.IsDead)) return;
             Vector3 offset = target.position - transform.position;
-            offset.y = 0f;
             float distance = offset.magnitude;
+            Vector3 flatOffset = offset; flatOffset.y = 0f;
+            if (flatOffset.sqrMagnitude > 0.01f)
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(flatOffset), 7f * Time.deltaTime);
 
-            if (distance > attackRange)
+            bool visible = distance <= attackRange && HasLineOfSight(offset, distance);
+            if (!visible || distance > preferredRange + 1.5f)
             {
-                Vector3 direction = offset.normalized;
+                Vector3 direction = flatOffset.normalized;
                 transform.position += direction * moveSpeed * Time.deltaTime;
-                if (direction.sqrMagnitude > 0.01f)
-                    transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), 8f * Time.deltaTime);
+                return;
             }
-            else if (Time.time >= nextAttackTime)
+            if (distance < preferredRange - 2f)
+            {
+                transform.position -= flatOffset.normalized * moveSpeed * 0.65f * Time.deltaTime;
+                return;
+            }
+            if (Time.time >= nextAttackTime)
             {
                 nextAttackTime = Time.time + attackCooldown;
-                if (playerHealth != null)
-                    playerHealth.TakeDamage(attackDamage);
+                if (playerHealth != null) playerHealth.TakeDamage(attackDamage);
             }
+        }
+
+        private bool HasLineOfSight(Vector3 offset, float distance)
+        {
+            Vector3 direction = offset.normalized;
+            if (Vector3.Angle(transform.forward, direction) > fieldOfView * 0.5f) return false;
+            Vector3 origin = transform.position + Vector3.up * 1.25f;
+            Vector3 targetPoint = target.position + Vector3.up;
+            Vector3 ray = targetPoint - origin;
+            if (!Physics.Raycast(origin, ray.normalized, out RaycastHit hit, distance, sightMask, QueryTriggerInteraction.Ignore)) return true;
+            return hit.transform == target || hit.transform.IsChildOf(target);
         }
     }
 }
