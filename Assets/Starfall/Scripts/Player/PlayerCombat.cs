@@ -1,5 +1,6 @@
 using UnityEngine;
 using Starfall.Combat;
+using Starfall.Mission;
 
 namespace Starfall.Player
 {
@@ -7,13 +8,12 @@ namespace Starfall.Player
     {
         [SerializeField] private float range = 60f;
         [SerializeField] private LayerMask hitMask = ~0;
-        [SerializeField] private Mission.MissionUI hud;
+        [SerializeField] private MissionUI hud;
         [SerializeField] private WeaponLoadout loadout;
         [SerializeField] private PlayerProgression progression;
         [SerializeField] private float meleeRange = 2.2f;
         [SerializeField] private float meleeDamage = 45f;
         [SerializeField] private float meleeCooldown = 0.7f;
-
         private float nextShotTime;
         private float nextMeleeTime;
         private FollowCamera followCamera;
@@ -22,7 +22,7 @@ namespace Starfall.Player
 
         private void Awake()
         {
-            followCamera = FindFirstObjectByType<FollowCamera>();
+            followCamera = FindAnyObjectByType<FollowCamera>();
             loadout = GetComponent<WeaponLoadout>() ?? gameObject.AddComponent<WeaponLoadout>();
             progression = GetComponent<PlayerProgression>() ?? gameObject.AddComponent<PlayerProgression>();
             audioSource = gameObject.AddComponent<AudioSource>();
@@ -39,7 +39,6 @@ namespace Starfall.Player
                 hud.SetWeapon(active.name, active.ammoInMagazine, active.magazineSize, active.reserveAmmo);
                 progression.ConfigureHUD(hud);
             }
-
             if (Input.GetKeyDown(KeyCode.Alpha1)) SelectWeapon(0);
             if (Input.GetKeyDown(KeyCode.Alpha2)) SelectWeapon(1);
             if (Input.GetKeyDown(KeyCode.R)) loadout.Reload();
@@ -56,11 +55,7 @@ namespace Starfall.Player
             }
         }
 
-        private void SelectWeapon(int index)
-        {
-            if (loadout.SelectedIndex == index) return;
-            loadout.ToggleWeapon();
-        }
+        private void SelectWeapon(int index) { if (loadout.SelectedIndex != index) loadout.ToggleWeapon(); }
 
         private void Fire(float baseDamage)
         {
@@ -68,16 +63,12 @@ namespace Starfall.Player
             if (playerCamera == null) return;
             audioSource.PlayOneShot(shotClip);
             Ray shot = playerCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-            if (Physics.Raycast(shot, out RaycastHit hit, range, hitMask, QueryTriggerInteraction.Ignore))
-            {
-                EnemyHealth enemy = hit.collider.GetComponentInParent<EnemyHealth>();
-                if (enemy != null)
-                {
-                    float damage = baseDamage * (1f + progression.DamageBonus / 100f);
-                    enemy.TakeDamage(damage, EnemyHealth.DamageSource.Projectile);
-                    if (hud != null) hud.ShowHitMarker();
-                }
-            }
+            if (!Physics.Raycast(shot, out RaycastHit hit, range, hitMask, QueryTriggerInteraction.Ignore)) return;
+            EnemyHealth enemy = hit.collider.GetComponentInParent<EnemyHealth>();
+            if (enemy == null) return;
+            float finalDamage = baseDamage * (1f + progression.DamageBonus / 100f);
+            enemy.TakeDamage(finalDamage, EnemyHealth.DamageSource.Projectile);
+            if (hud != null) hud.ShowHitMarker();
         }
 
         private void Melee()
@@ -85,15 +76,11 @@ namespace Starfall.Player
             Camera playerCamera = Camera.main;
             if (playerCamera == null) return;
             Ray ray = playerCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-            if (Physics.Raycast(ray, out RaycastHit hit, meleeRange, hitMask, QueryTriggerInteraction.Ignore))
-            {
-                EnemyHealth enemy = hit.collider.GetComponentInParent<EnemyHealth>();
-                if (enemy != null)
-                {
-                    enemy.TakeDamage(meleeDamage, EnemyHealth.DamageSource.Melee);
-                    if (hud != null) hud.ShowHitMarker();
-                }
-            }
+            if (!Physics.Raycast(ray, out RaycastHit hit, meleeRange, hitMask, QueryTriggerInteraction.Ignore)) return;
+            EnemyHealth enemy = hit.collider.GetComponentInParent<EnemyHealth>();
+            if (enemy == null) return;
+            enemy.TakeDamage(meleeDamage, EnemyHealth.DamageSource.Melee);
+            if (hud != null) hud.ShowHitMarker();
         }
 
         private static AudioClip MakeTone(string name, float duration, float startFrequency, float endFrequency, float volume)
